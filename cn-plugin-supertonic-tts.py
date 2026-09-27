@@ -7,6 +7,7 @@ Provides offline Text-to-Speech capabilities using the Supertonic model.
 from typing import override, Iterable, Any, Optional
 import os
 import re
+import threading
 import numpy as np
 import samplerate
 
@@ -81,6 +82,14 @@ class SupertonicTTSModel(TTSModel):
         self._voices: dict[str, Style] = {}
         self._onnx_dir: Optional[str] = None
         self._voice_dir: Optional[str] = None
+        threading.Thread(target=self._warmup, name="supertonic-tts-warmup", daemon=True).start()
+
+    def _warmup(self) -> None:
+        try:
+            next(self.synthesize("Hi.", self.voice), None)
+            log("info", "Supertonic TTS warmup complete")
+        except Exception as exc:
+            log("warning", f"Supertonic TTS warmup failed: {exc}")
         
     def _load_models(self):
         if self._tts_engine is not None:
@@ -503,7 +512,7 @@ if __name__ == "__main__":
     sys.path.append(os.path.dirname(os.path.abspath(__file__)) + "deps")
     plugin_manifest = PluginManifest(
         name="Supertonic TTS Plugin",
-        version="0.1.4",
+        version="0.1.5",
         author="COVAS:NEXT",
         description="Supertonic TTS Plugin for COVAS:NEXT"
     )
