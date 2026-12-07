@@ -21,9 +21,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Download models
-        run: ./scripts/download_supertonic2_models.sh
-
       - name: Build plugin package
         run: |
           chmod +x pack.sh
@@ -51,10 +48,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Download models
-        run: .\scripts\download_supertonic2_models.ps1
-        shell: pwsh
 
       - name: Build plugin package
         run: ./pack.ps1

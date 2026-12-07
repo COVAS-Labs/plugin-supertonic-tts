@@ -1,45 +1,25 @@
-# Delete dist if it already exists
-if (Test-Path "dist") {
-    Remove-Item -Recurse -Force "dist"
-}
-
-# Create dist
-New-Item "dist" -ItemType Directory
-
-# Install dependencies
-if (Test-Path "requirements.txt") {
-    pip install --target ./deps -r requirements.txt
-}
-
-# Ensure Supertonic 2 models are present (historical layout)
-if (-not (Test-Path "model\duration_predictor.onnx")) {
-    if (Test-Path "scripts\download_supertonic2_models.ps1") {
-        Write-Host "Supertonic 2 model files not found; downloading into .\model ..."
-        .\scripts\download_supertonic2_models.ps1
+$ErrorActionPreference = "Stop"
+Push-Location $PSScriptRoot
+try {
+    foreach ($path in @("dist", "deps")) {
+        if (Test-Path $path) {
+            Remove-Item -Recurse -Force $path
+        }
     }
-    else {
-        throw "Missing model\*.onnx and scripts\download_supertonic2_models.ps1 not found."
-    }
-}
+    New-Item "dist" -ItemType Directory | Out-Null
 
-# Remember to add any additional files, and change the name of the plugin
-$artifacts = "cn-plugin-supertonic-tts.py", "requirements.txt", "manifest.json", "__init__.py"
+    python -m pip install --target ./deps -r requirements.txt
+    if ($LASTEXITCODE -ne 0) { throw "Installing Python dependencies failed." }
+    python scripts/download_supertonic3_models.py
+    if ($LASTEXITCODE -ne 0) { throw "Downloading Supertonic 3 model files failed." }
 
-if (Test-Path "deps") {
-    $artifacts += "deps"
+    $staging = Join-Path "dist" "stage"
+    New-Item (Join-Path $staging "model") -ItemType Directory -Force | Out-Null
+    $files = @("cn-plugin-supertonic-tts.py", "requirements.txt", "manifest.json", "__init__.py", "deps")
+    Copy-Item -LiteralPath $files -Recurse -Destination $staging
+    Copy-Item -LiteralPath "model\supertonic-3" -Recurse -Destination (Join-Path $staging "model")
+    Compress-Archive -Path (Join-Path $staging "*") -CompressionLevel Fastest -DestinationPath "dist\cn-plugin-supertonic-ttsPlugin.zip"
+    Remove-Item -Recurse -Force $staging
+} finally {
+    Pop-Location
 }
-
-if (Test-Path "model") {
-    $artifacts += "model"
-}
-
-if (Test-Path "vendor") {
-    $artifacts += "vendor"
-}
-
-$compress = @{
-LiteralPath = $artifacts
-CompressionLevel = "Fastest"
-DestinationPath = "dist\cn-plugin-supertonic-ttsPlugin.zip" # Change the name of the plugin
-}
-Compress-Archive @compress
