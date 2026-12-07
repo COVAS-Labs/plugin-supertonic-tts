@@ -4,9 +4,9 @@ Run TTS locally using Supertone Supertonic TTS models via ONNX Runtime.
 
 ## About
 
-This plugin provides offline Text-to-Speech (TTS) capabilities for COVAS:NEXT using the **Supertonic** model. This allows for high-quality, **ultra low-latency** speech synthesis **even on slow systems**, without requiring an internet connection.
+This plugin provides offline Text-to-Speech (TTS) capabilities for COVAS:NEXT using the **Supertonic 3** model. This allows for high-quality, **ultra low-latency** speech synthesis **even on slow systems**, without requiring an internet connection.
 
-**Note:** Supertonic 2 supports multiple languages: `en`, `ko`, `es`, `pt`, `fr`.
+Supertonic 3 supports 31 languages, including Russian (`ru`) and English (`en`). Select **Olivia (F4)** in **Voice style** and choose the language in the provider settings.
 
 ### Voice Support
 The included model supports multiple voices:
@@ -18,6 +18,7 @@ The included model supports multiple voices:
 - **Offline Synthesis**: No internet connection required.
 - **High Quality**: Uses Supertone's Supertonic architecture.
 - **Efficient**: Runs on CPU using ONNX Runtime.
+- **Quality Steps**: Set the number of synthesis steps in the provider settings (1–12, default 8). Lower values generate audio faster.
 - **Number Handling**: Converts digits to spoken words (localized to the selected language) to avoid unstable pronunciation on raw numeric tokens.
 
 ## Installation
@@ -47,13 +48,9 @@ Follow the [COVAS:NEXT Plugin Development Guide](https://ratherrude.github.io/El
 ## Packaging
 Use the `./pack.ps1` or `./pack.sh` scripts to package the plugin and any Python dependencies in the `deps` folder.
 
-If the Supertonic 2 model files are not present, the pack scripts will automatically download them into the *existing* layout:
-- `model/*.onnx`, `model/tts.json`, `model/unicode_indexer.json`
-- `model/voices/*.json`
+The pack scripts download the pinned Supertonic 3 artifacts into `model/supertonic-3/` (about 400 MB) and include the model's BigScience Open RAIL-M license. You can also prefetch them with `python scripts/download_supertonic3_models.py`. Each package contains the same `onnx/` and `voice_styles/` layout required by the upstream Supertonic Python package.
 
-You can also download the model files explicitly:
-- Linux/macOS: `./scripts/download_supertonic2_models.sh`
-- Windows: `./scripts/download_supertonic2_models.ps1`
+The provider ID and settings keys are unchanged. Upgrading the plugin keeps the selected voice code, language, playback speed, and CPU thread setting. Version 2 model files are not used by Supertonic 3.
 
 ## Releasing
 This project includes a GitHub Actions workflow that automatically creates releases. To create a new release:
@@ -72,5 +69,5 @@ The workflow will automatically build the plugin using the pack script and creat
 ## Acknowledgements
 
  - [COVAS:NEXT](https://github.com/RatherRude/Elite-Dangerous-AI-Integration)
- - [Supertonic](https://huggingface.co/Supertone/supertonic) - For the TTS model.
+ - [Supertonic](https://huggingface.co/supertone-oss-archive/supertonic-3) - For the TTS model.
  - [ONNX Runtime](https://onnxruntime.ai/) - For the underlying inference engine.
